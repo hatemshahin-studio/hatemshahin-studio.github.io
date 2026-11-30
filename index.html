@@ -139,19 +139,19 @@ function draw(cv,o){
   if(Math.hypot(c.x-cx,c.y-cy)>R-60*S)return;const b={x:c.x-w/2,y:c.y-h/2,w,h};if(boxes.some(o=>b.x<o.x+o.w&&b.x+b.w>o.x&&b.y<o.y+o.h&&b.y+b.h>o.y))return;boxes.push(b);ctx.fillText(nm,c.x,c.y+22*S)});
  ctx.strokeStyle='#fff';ctx.lineWidth=5*S;ctx.beginPath();ctx.arc(cx,cy,R+14*S,0,7);ctx.stroke();
  // text
- let fs=120*S;const cap=o.caption||'';ctx.font=`${fs}px "Great Vibes",cursive`;
+ let fs=120*S;const cap=o.caption||'';const capF=/[\u0600-\u06FF]/.test(cap)?'600 ':'';const capN=capF?'Cairo,sans-serif':'"Great Vibes",cursive';if(capF)fs=96*S;ctx.font=`${capF}${fs}px ${capN}`;
  const lines=cap.split('\n');const maxw=W*0.84;
- let widest=Math.max(...lines.map(l=>ctx.measureText(l).width));if(widest>maxw){fs*=maxw/widest;ctx.font=`${fs}px "Great Vibes",cursive`}
+ let widest=Math.max(...lines.map(l=>ctx.measureText(l).width));if(widest>maxw){fs*=maxw/widest;ctx.font=`${capF}${fs}px ${capN}`}
  let ty=cy+R+190*S;lines.forEach(l=>{ctx.fillText(l,cx,ty);ty+=fs*1.05});
  ty+=40*S;ctx.font=`${40*S}px "EB Garamond",serif`;
  const dt=`${d} ${MON[m-1]} ${y}  \u2022  ${new Date(2000,0,1,hh,mm).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`;
  ctx.letterSpacing=`${6*S}px`;ctx.fillText(dt,cx,ty);ty+=62*S;
- ctx.font=`${32*S}px "EB Garamond",serif`;ctx.fillText((o.place||'').toUpperCase(),cx,ty);ty+=50*S;
+ const AR=/[\u0600-\u06FF]/;if(AR.test(o.place||'')){ctx.letterSpacing='0px';ctx.font=`600 ${44*S}px Cairo,sans-serif`;ctx.fillText(o.place,cx,ty);ctx.letterSpacing=`${6*S}px`}else{ctx.font=`${32*S}px "EB Garamond",serif`;ctx.fillText((o.place||'').toUpperCase(),cx,ty)}ty+=50*S;ctx.font=`${32*S}px "EB Garamond",serif`;
  ctx.fillText(dms(o.lat,'N','S')+' '+dms(o.lon,'E','W'),cx,ty);ctx.letterSpacing='0px';
  if(o.watermark){ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.5);ctx.fillStyle='rgba(255,255,255,.14)';ctx.font=`bold ${150*S}px Cairo,sans-serif`;ctx.fillText('PREVIEW',0,0);ctx.restore()}
 }
 function opts(){return {lat:+$('lat').value,lon:+$('lon').value,place:$('placeName').value,date:$('date').value,time:$('time').value,tz:$('tz').value,caption:$('caption').value,theme:$('theme').value,watermark:true}}
-let pend=0;function render(){cancelAnimationFrame(pend);pend=requestAnimationFrame(()=>draw($('poster'),opts()))}
+let pend=0;function render(){cancelAnimationFrame(pend);pend=requestAnimationFrame(()=>draw($('poster'),opts()));const o=opts(),t=(o.place||'')+(o.caption||'');if(/[\u0600-\u06FF]/.test(t)&&!window.__arF){window.__arF=1;Promise.all([document.fonts.load('600 40px Cairo',t),document.fonts.load('600 40px Cairo','\u0627')]).then(()=>{window.__arF=0;if(!window.__arD){window.__arD=1;render()}else window.__arD=0}).catch(()=>{window.__arF=0})}}
 function setTz(z){if(![...$('tz').options].some(o=>o.value==z)){const o=document.createElement('option');o.value=z;o.textContent=z.replace('_',' ');$('tz').appendChild(o)}$('tz').value=z}
 function showTz(){$('geoMsg').textContent=T[LANG].tzIs+': '+$('tz').value.replace('_',' ')}
 let gt=0,gseq=0;const sg=$('sugg');
@@ -159,7 +159,7 @@ function closeSugg(){sg.hidden=true;sg.innerHTML=''}
 function pick(r){const parts=[r.name];if(r.admin1&&r.admin1!=r.name)parts.push(r.admin1);if(r.country)parts.push(r.country);const label=parts.join(', ');
  $('lat').value=r.latitude;$('lon').value=r.longitude;$('latm').value=r.latitude;$('lonm').value=r.longitude;setTz(r.timezone||'UTC');
  $('placeName').value=r.admin1&&r.admin1!=r.name?r.name+', '+r.country:label;$('placeSearch').value=label;closeSugg();showTz();render()}
-async function search(q){const my=++gseq;try{const u='https://api.geoapify.com/v1/geocode/autocomplete?limit=6&format=json&lang='+LANG+'&apiKey=c3d9467c664a40369c94ad775c862863&text='+encodeURIComponent(q);const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(my!=gseq)return;sg.innerHTML='';const list=(j.results||[]).filter(x=>x.lat!=null&&x.lon!=null).map(x=>({name:x.name||x.city||x.address_line1||x.formatted,admin1:x.state||'',country:x.country||'',latitude:x.lat,longitude:x.lon,timezone:x.timezone&&x.timezone.name}));if(!list.length){$('geoMsg').textContent=T[LANG].noRes;sg.hidden=true;return}
+async function search(q){const my=++gseq;try{const u='https://api.geoapify.com/v1/geocode/autocomplete?limit=6&format=json&bias=countrycode:eg&lang='+LANG+'&apiKey=c3d9467c664a40369c94ad775c862863&text='+encodeURIComponent(q);const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(my!=gseq)return;sg.innerHTML='';const list=(j.results||[]).filter(x=>x.lat!=null&&x.lon!=null).map(x=>({name:x.name||x.city||x.address_line1||x.formatted,admin1:x.state||'',country:x.country||'',latitude:x.lat,longitude:x.lon,timezone:x.timezone&&x.timezone.name}));if(!list.length){$('geoMsg').textContent=T[LANG].noRes;sg.hidden=true;return}
  showTz();list.forEach(x=>{const b=document.createElement('button');b.type='button';b.innerHTML='';const t=document.createElement('span');t.textContent=x.name;const sm=document.createElement('small');sm.textContent=[x.admin1,x.country].filter(Boolean).join(', ');b.append(t,sm);b.addEventListener('click',()=>pick(x));sg.appendChild(b)});sg.hidden=false}catch(e){if(my==gseq){$('geoMsg').textContent=T[LANG].netErr;closeSugg()}}}
 $('placeSearch').addEventListener('focus',()=>$('placeSearch').select());
 $('placeSearch').addEventListener('input',()=>{clearTimeout(gt);const q=$('placeSearch').value.trim();if(q.length<2){closeSugg();return}gt=setTimeout(()=>search(q),300)});
