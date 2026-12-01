@@ -32,13 +32,14 @@ input,select,textarea{width:100%;background:#0b0b13;color:var(--ink);border:1px 
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hint{color:var(--mute);font-size:13px}
 .stage{position:sticky;top:12px;text-align:center}
-canvas#poster{width:100%;max-width:460px;height:auto;border-radius:6px;box-shadow:0 20px 60px #000a;background:#000}
+canvas#poster,canvas#poster2{width:100%;max-width:460px;height:auto;border-radius:6px;box-shadow:0 20px 60px #000a;background:#000}
 .price{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:14px;border:1px dashed var(--acc2);border-radius:12px}
 .price strong{font-size:30px;color:var(--acc2)}
 .note{background:#2a1d10;border:1px solid #6b4a1e;color:#f6d9a8;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px}
 .faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:8px 0}
 footer{color:var(--mute);text-align:center;padding:30px 0 50px;font-size:13px}
 h2{font-size:28px;margin:40px 0 10px}
+#posters{display:grid;gap:10px;justify-items:center}#posters.two{grid-template-columns:1fr 1fr}#posters.two canvas{max-width:100%}
 </style>
 </head>
 <body>
@@ -49,6 +50,7 @@ h2{font-size:28px;margin:40px 0 10px}
 <section class="studio" id="studio">
 <div class="panel">
 <h2 style="margin-top:0;font-size:22px" data-t="fh"></h2>
+<label data-t="lProd"></label><select id="product"><option value="star" data-t="pStar"></option><option value="moon" data-t="pMoon"></option><option value="set" data-t="pSet"></option></select>
 <label data-t="lPlace"></label>
 <div class="sw"><input id="placeSearch" type="search" autocomplete="off" value="Nasr City, Cairo, Egypt" data-ph="phS"><div id="sugg" class="sugg" hidden></div></div>
 <p class="hint" id="geoMsg"></p>
@@ -60,10 +62,10 @@ h2{font-size:28px;margin:40px 0 10px}
 <p class="hint" data-t="tzHint"></p></details>
 <label data-t="lCap"></label><textarea id="caption" rows="2" dir="ltr">Under this sky, our story began</textarea>
 <label data-t="lTheme"></label><select id="theme"><option value="red" data-t="thR"></option><option value="blue" data-t="thB"></option><option value="black" data-t="thK"></option></select>
-<div class="price"><div><div class="hint" data-t="pl"></div><strong>$19</strong> <span class="hint" data-t="pph"></span></div><button class="btn" id="order" type="button" data-t="buy"></button></div>
+<div class="price"><div><div class="hint" data-t="pl"></div><strong id="priceV">$19</strong> <span class="hint" data-t="pph"></span></div><button class="btn" id="order" type="button" data-t="buy"></button></div>
 <div class="note" id="msg" data-t="note"></div>
 </div>
-<div class="stage"><canvas id="poster" width="1800" height="2400"></canvas><p class="hint" data-t="pv"></p></div>
+<div class="stage"><div id="posters"><canvas id="poster" width="1800" height="2400"></canvas><canvas id="poster2" width="1800" height="2400"></canvas></div><p class="hint" data-t="pv"></p></div>
 </section>
 <section class="faq"><h2 data-t="fq"></h2>
 <details><summary data-t="q1"></summary><span data-t="a1"></span></details>
@@ -151,7 +153,7 @@ function draw(cv,o){
  if(o.watermark){ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.5);ctx.fillStyle='rgba(255,255,255,.14)';ctx.font=`bold ${150*S}px Cairo,sans-serif`;ctx.fillText('PREVIEW',0,0);ctx.restore()}
 }
 function opts(){return {lat:+$('lat').value,lon:+$('lon').value,place:$('placeName').value,date:$('date').value,time:$('time').value,tz:$('tz').value,caption:$('caption').value,theme:$('theme').value,watermark:true}}
-let pend=0;function render(){cancelAnimationFrame(pend);pend=requestAnimationFrame(()=>draw($('poster'),opts()));const o=opts(),t=(o.place||'')+(o.caption||'');if(/[\u0600-\u06FF]/.test(t)&&!window.__arF){window.__arF=1;Promise.all([document.fonts.load('600 40px Cairo',t),document.fonts.load('600 40px Cairo','\u0627')]).then(()=>{window.__arF=0;if(!window.__arD){window.__arD=1;render()}else window.__arD=0}).catch(()=>{window.__arF=0})}}
+let pend=0;function render(){cancelAnimationFrame(pend);pend=requestAnimationFrame(()=>drawAll());const o=opts(),t=(o.place||'')+(o.caption||'');if(/[\u0600-\u06FF]/.test(t)&&!window.__arF){window.__arF=1;Promise.all([document.fonts.load('600 40px Cairo',t),document.fonts.load('600 40px Cairo','\u0627')]).then(()=>{window.__arF=0;if(!window.__arD){window.__arD=1;render()}else window.__arD=0}).catch(()=>{window.__arF=0})}}
 function setTz(z){if(![...$('tz').options].some(o=>o.value==z)){const o=document.createElement('option');o.value=z;o.textContent=z.replace('_',' ');$('tz').appendChild(o)}$('tz').value=z}
 function showTz(){$('geoMsg').textContent=T[LANG].tzIs+': '+$('tz').value.replace('_',' ')}
 let gt=0,gseq=0;const sg=$('sugg');
@@ -167,9 +169,78 @@ document.addEventListener('click',e=>{if(!e.target.closest('.sw'))closeSugg()});
 ['latm','lonm'].forEach(i=>$(i).addEventListener('input',()=>{$('lat').value=$('latm').value;$('lon').value=$('lonm').value;render()}));
 $('tz').addEventListener('change',showTz);
 ['placeName','date','time','tz','caption','theme'].forEach(i=>$(i).addEventListener('input',render));
-$('order').addEventListener('click',()=>{const o=opts();$('msg').textContent=T[LANG].ok+' '+o.place+' | '+o.date+' '+o.time+' ('+o.tz+') | "'+o.caption+'" | $19 (placeholder)'});
+$('order').addEventListener('click',()=>{const o=opts();$('msg').textContent=T[LANG].ok+' '+o.place+' | '+o.date+' '+o.time+' ('+o.tz+') | "'+o.caption+'" | '+priceNow()+' (placeholder)'});
 $('lang').addEventListener('click',()=>{LANG=LANG=='en'?'ar':'en';applyLang();render()});
 window.__renderHires=(w)=>{const c=document.createElement('canvas');c.width=w;c.height=w*4/3;const o=opts();o.watermark=false;draw(c,o);return c.toDataURL('image/png')};
+// ===== moon phase product =====
+Object.assign(T.en,{lProd:'Product',pStar:'Star map',pMoon:'Moon phase',pSet:'Set: star map + moon phase',
+ mp:['NEW MOON','WAXING CRESCENT','FIRST QUARTER','WAXING GIBBOUS','FULL MOON','WANING GIBBOUS','LAST QUARTER','WANING CRESCENT'],ill:'ILLUMINATED'});
+Object.assign(T.ar,{lProd:'المنتج',pStar:'خريطة النجوم',pMoon:'طور القمر',pSet:'باقة: خريطة النجوم + طور القمر',
+ mp:['محاق (قمر جديد)','هلال متزايد','التربيع الأول','أحدب متزايد','بدر (قمر كامل)','أحدب متناقص','التربيع الأخير','هلال متناقص'],ill:'مضاء'});
+const PRICES={star:19,moon:15,set:29};
+function moonInfo(o){
+ const [y,m,d]=o.date.split('-').map(Number),[hh,mm]=o.time.split(':').map(Number);
+ const utcH=hh+mm/60-localToOffset(o.tz,y,m,d,hh,mm);const J=jd(y,m,d,utcH),T=(J-2451545)/36525,r=Math.PI/180;
+ const Lp=218.3164477+481267.88123421*T,Dd=297.8501921+445267.1114034*T,M=357.5291092+35999.0502909*T,Mp=134.9633964+477198.8675055*T,F=93.272095+483202.0175233*T;
+ const s=x=>Math.sin(x*r);
+ const ml=Lp+6.288774*s(Mp)+1.274027*s(2*Dd-Mp)+0.658314*s(2*Dd)+0.213618*s(2*Mp)-0.185116*s(M)-0.114332*s(2*F)+0.058793*s(2*Dd-2*Mp)+0.057066*s(2*Dd-M-Mp)+0.053322*s(2*Dd+Mp)+0.045758*s(2*Dd-M);
+ const sl=280.46646+36000.76983*T+1.914602*s(M)+0.019993*s(2*M);
+ const e=(((ml-sl)%360)+360)%360;const i=e<=180?180-e:e-180;
+ return {e,i,f:(1+Math.cos(i*r))/2,waxing:e<180,idx:Math.floor(((e+22.5)%360)/45)};
+}
+function drawMoon(cv,o){
+ const W=cv.width,H=cv.height,S=W/1800,ctx=cv.getContext('2d');ctx.direction='ltr';
+ const th=THEMES[o.theme]||THEMES.red,AR=o.lang=='ar',mi=moonInfo(o);
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+ const cx=W/2,cy=H*0.4,RR=W*0.43,R=W*0.27;
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,RR,0,7);ctx.clip();
+ const g=ctx.createRadialGradient(cx,cy,0,cx,cy,RR);g.addColorStop(0,th[0]);g.addColorStop(1,th[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const rn=rng(11);
+ for(let k=0;k<420;k++){const a=rn()*6.283,rd=Math.sqrt(rn())*RR,x=cx+Math.cos(a)*rd,y=cy+Math.sin(a)*rd,sz=(0.5+rn()*rn()*3.2)*S*1.6;ctx.fillStyle=`rgba(255,255,255,${0.35+rn()*0.6})`;ctx.beginPath();ctx.arc(x,y,sz,0,7);ctx.fill()}
+ const gl=ctx.createRadialGradient(cx,cy,R*0.9,cx,cy,R*1.9);gl.addColorStop(0,`rgba(${th[2]},${0.30*mi.f+0.05})`);gl.addColorStop(1,`rgba(${th[2]},0)`);ctx.fillStyle=gl;ctx.fillRect(0,0,W,H);
+ ctx.restore();
+ // moon
+ ctx.save();ctx.translate(cx,cy);
+ const mirror=(!mi.waxing)!==(o.lat<0);if(mirror)ctx.scale(-1,1);
+ ctx.fillStyle='rgba(255,255,255,0.07)';ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();
+ const tx0=-R*Math.cos(mi.i*Math.PI/180),rx=Math.abs(tx0);
+ ctx.beginPath();ctx.arc(0,0,R,-Math.PI/2,Math.PI/2,false);
+ if(rx>0.5)ctx.ellipse(0,0,rx,R,0,Math.PI/2,-Math.PI/2,tx0>0);
+ ctx.closePath();ctx.save();ctx.clip();
+ const mg=ctx.createRadialGradient(-R*0.25,-R*0.25,R*0.1,0,0,R*1.05);mg.addColorStop(0,'#f4f0e6');mg.addColorStop(1,'#bfb9aa');ctx.fillStyle=mg;ctx.fillRect(-R,-R,2*R,2*R);
+ const mr=rng(42);
+ for(let k=0;k<16;k++){const a=mr()*6.283,rd=Math.sqrt(mr())*R*0.72,x=Math.cos(a)*rd,y=Math.sin(a)*rd,rad=R*(0.10+mr()*0.2);const b=ctx.createRadialGradient(x,y,0,x,y,rad);b.addColorStop(0,'rgba(95,95,108,.42)');b.addColorStop(1,'rgba(95,95,108,0)');ctx.fillStyle=b;ctx.fillRect(x-rad,y-rad,2*rad,2*rad)}
+ for(let k=0;k<70;k++){const a=mr()*6.283,rd=Math.sqrt(mr())*R*0.92,x=Math.cos(a)*rd,y=Math.sin(a)*rd,rad=R*(0.012+mr()*mr()*0.05);ctx.fillStyle='rgba(60,60,70,.16)';ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=rad*0.25;ctx.beginPath();ctx.arc(x-rad*0.1,y-rad*0.1,rad,3.5,5.5);ctx.stroke()}
+ ctx.restore();
+ ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=2*S;ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.stroke();
+ ctx.restore();
+ ctx.strokeStyle='#fff';ctx.lineWidth=5*S;ctx.beginPath();ctx.arc(cx,cy,RR+14*S,0,7);ctx.stroke();
+ ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.letterSpacing='0px';
+ let fs=120*S;const cap=o.caption||'';const capF=/[\u0600-\u06FF]/.test(cap)?'600 ':'';const capN=capF?'Cairo,sans-serif':'"Great Vibes",cursive';if(capF)fs=96*S;ctx.font=`${capF}${fs}px ${capN}`;
+ const lines=cap.split('\n');const maxw=W*0.84;
+ let widest=Math.max(...lines.map(l=>ctx.measureText(l).width));if(widest>maxw){fs*=maxw/widest;ctx.font=`${capF}${fs}px ${capN}`}
+ let ty=cy+RR+190*S;lines.forEach(l=>{ctx.fillText(l,cx,ty);ty+=fs*1.05});
+ ty+=40*S;ctx.font=`${40*S}px "EB Garamond",serif`;
+ const [y,m,d]=o.date.split('-').map(Number),[hh,mm]=o.time.split(':').map(Number);
+ const dt=`${d} ${MON[m-1]} ${y}  \u2022  ${new Date(2000,0,1,hh,mm).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`;
+ ctx.letterSpacing=`${6*S}px`;ctx.fillText(dt,cx,ty);ty+=62*S;
+ const ARX=/[\u0600-\u06FF]/;
+ if(ARX.test(o.place||'')){ctx.letterSpacing='0px';ctx.font=`600 ${44*S}px Cairo,sans-serif`;ctx.fillText(o.place,cx,ty)}else{ctx.font=`${32*S}px "EB Garamond",serif`;ctx.fillText((o.place||'').toUpperCase(),cx,ty)}
+ ty+=62*S;const pct=Math.round(mi.f*100),nm=T[AR?'ar':'en'].mp[mi.idx],il=T[AR?'ar':'en'].ill;
+ if(AR){ctx.letterSpacing='0px';ctx.font=`600 ${40*S}px Cairo,sans-serif`;ctx.fillText(`${nm}  \u2022  ${pct}% ${il}`,cx,ty)}
+ else{ctx.font=`${32*S}px "EB Garamond",serif`;ctx.letterSpacing=`${5*S}px`;ctx.fillText(`${nm}  \u2022  ${pct}% ${il}`,cx,ty)}
+ ctx.letterSpacing='0px';
+ if(o.watermark){ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.5);ctx.fillStyle='rgba(255,255,255,.14)';ctx.font=`bold ${150*S}px Cairo,sans-serif`;ctx.fillText('PREVIEW',0,0);ctx.restore()}
+}
+function drawAll(){const p=$('product').value,o=opts();o.lang=LANG;
+ $('poster').style.display=p=='moon'?'none':'';$('poster2').style.display=p=='star'?'none':'';
+ $('posters').className=p=='set'?'two':'';
+ if(p!='moon')draw($('poster'),o);if(p!='star')drawMoon($('poster2'),o)}
+function priceNow(){return '$'+PRICES[$('product').value]}
+function updPrice(){$('priceV').textContent=priceNow()}
+$('product').addEventListener('change',()=>{updPrice();render()});
+window.__renderMoonHires=(w)=>{const c=document.createElement('canvas');c.width=w;c.height=w*4/3;const o=opts();o.watermark=false;o.lang=LANG;drawMoon(c,o);return c.toDataURL('image/png')};
+
 applyLang();Promise.all(['120px "Great Vibes"','italic 30px "EB Garamond"','30px "EB Garamond"','bold 30px Cairo'].map(f=>document.fonts.load(f).catch(()=>0))).then(render);render();
 </script>
 </body></html>
